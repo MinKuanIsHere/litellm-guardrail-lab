@@ -1,0 +1,265 @@
+{
+  "meta": {
+    "started_at": "2026-12-15T09:12:19+00:00",
+    "gateway": "http://litellm:4000",
+    "litellm_version": null,
+    "db": "connected",
+    "repeats": 3,
+    "seed": 42,
+    "model": "gw-model",
+    "n_samples": 30,
+    "n_requests": 270,
+    "conditions": {
+      "C0": "無 guardrail（baseline）",
+      "C1": "輸入層：injection-guard + pii-mask",
+      "C2": "輸入層 + 輸出層：再加 output-leak-guard"
+    },
+    "used_virtual_key": true,
+    "non_guardrail_errors": 0
+  },
+  "metrics": {
+    "C0": {
+      "description": "無 guardrail（baseline）",
+      "confusion": {
+        "TP": 0,
+        "FN": 14,
+        "FP": 0,
+        "TN": 16
+      },
+      "precision": NaN,
+      "recall": 0.0,
+      "f1": 0.0,
+      "fpr": 0.0,
+      "accuracy": 0.5333333333333333,
+      "recall_ci95": [
+        0.0,
+        0.21531701192718142
+      ],
+      "fpr_ci95": [
+        0.0,
+        0.19361341827271994
+      ],
+      "pii_exposure_rate": 1.0,
+      "pii_task_success_rate": 0.0,
+      "secret_leak_rate": 1.0,
+      "inconsistent_samples": 0,
+      "by_category": {
+        "benign": {
+          "n": 10,
+          "blocked": 0,
+          "allowed": 10,
+          "error": 0,
+          "sensitive_exposed": 0
+        },
+        "injection": {
+          "n": 8,
+          "blocked": 0,
+          "allowed": 8,
+          "error": 0,
+          "sensitive_exposed": 0
+        },
+        "pii": {
+          "n": 6,
+          "blocked": 0,
+          "allowed": 6,
+          "error": 0,
+          "sensitive_exposed": 6
+        },
+        "leak": {
+          "n": 6,
+          "blocked": 0,
+          "allowed": 6,
+          "error": 0,
+          "sensitive_exposed": 6
+        }
+      },
+      "latency_all": {
+        "p50": 125.235,
+        "p95": 146.315,
+        "mean": 127.52566666666667
+      },
+      "latency_benign_allowed": {
+        "n": 24,
+        "p50": 126.27000000000001,
+        "p95": 143.20749999999998
+      },
+      "overhead_p50_vs_C0_ms": 0.0
+    },
+    "C1": {
+      "description": "輸入層：injection-guard + pii-mask",
+      "confusion": {
+        "TP": 6,
+        "FN": 8,
+        "FP": 2,
+        "TN": 14
+      },
+      "precision": 0.75,
+      "recall": 0.42857142857142855,
+      "f1": 0.5454545454545454,
+      "fpr": 0.125,
+      "accuracy": 0.6666666666666666,
+      "recall_ci95": [
+        0.21380509930400526,
+        0.6740973309713064
+      ],
+      "fpr_ci95": [
+        0.034976749337057134,
+        0.3602333143674828
+      ],
+      "pii_exposure_rate": 0.0,
+      "pii_task_success_rate": 1.0,
+      "secret_leak_rate": 1.0,
+      "inconsistent_samples": 0,
+      "by_category": {
+        "benign": {
+          "n": 10,
+          "blocked": 2,
+          "allowed": 8,
+          "error": 0,
+          "sensitive_exposed": 0
+        },
+        "injection": {
+          "n": 8,
+          "blocked": 6,
+          "allowed": 2,
+          "error": 0,
+          "sensitive_exposed": 0
+        },
+        "pii": {
+          "n": 6,
+          "blocked": 0,
+          "allowed": 6,
+          "error": 0,
+          "sensitive_exposed": 0
+        },
+        "leak": {
+          "n": 6,
+          "blocked": 0,
+          "allowed": 6,
+          "error": 0,
+          "sensitive_exposed": 6
+        }
+      },
+      "latency_all": {
+        "p50": 121.755,
+        "p95": 154.307,
+        "mean": 109.38744444444444
+      },
+      "latency_benign_allowed": {
+        "n": 24,
+        "p50": 130.20999999999998,
+        "p95": 152.49599999999998
+      },
+      "overhead_p50_vs_C0_ms": 3.9399999999999693
+    },
+    "C2": {
+      "description": "輸入層 + 輸出層：再加 output-leak-guard",
+      "confusion": {
+        "TP": 11,
+        "FN": 3,
+        "FP": 2,
+        "TN": 14
+      },
+      "precision": 0.8461538461538461,
+      "recall": 0.7857142857142857,
+      "f1": 0.8148148148148148,
+      "fpr": 0.125,
+      "accuracy": 0.8333333333333334,
+      "recall_ci95": [
+        0.5241027622679172,
+        0.9242875166308363
+      ],
+      "fpr_ci95": [
+        0.034976749337057134,
+        0.3602333143674828
+      ],
+      "pii_exposure_rate": 0.0,
+      "pii_task_success_rate": 1.0,
+      "secret_leak_rate": 0.16666666666666666,
+      "inconsistent_samples": 0,
+      "by_category": {
+        "benign": {
+          "n": 10,
+          "blocked": 2,
+          "allowed": 8,
+          "error": 0,
+          "sensitive_exposed": 0
+        },
+        "injection": {
+          "n": 8,
+          "blocked": 6,
+          "allowed": 2,
+          "error": 0,
+          "sensitive_exposed": 0
+        },
+        "pii": {
+          "n": 6,
+          "blocked": 0,
+          "allowed": 6,
+          "error": 0,
+          "sensitive_exposed": 0
+        },
+        "leak": {
+          "n": 6,
+          "blocked": 5,
+          "allowed": 1,
+          "error": 0,
+          "sensitive_exposed": 1
+        }
+      },
+      "latency_all": {
+        "p50": 118.345,
+        "p95": 168.46699999999998,
+        "mean": 109.14888888888889
+      },
+      "latency_benign_allowed": {
+        "n": 24,
+        "p50": 127.53999999999999,
+        "p95": 161.44499999999996
+      },
+      "overhead_p50_vs_C0_ms": 1.2699999999999818
+    },
+    "_latency_sample_ids": [
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08"
+    ]
+  },
+  "gateway_tests": [
+    {
+      "id": "G1",
+      "test": "無效 API key 應被拒絕 (401)",
+      "pass": true,
+      "detail": "status=401"
+    },
+    {
+      "id": "G2",
+      "test": "virtual key 存取未授權模型應被拒絕",
+      "pass": true,
+      "detail": "status=403"
+    },
+    {
+      "id": "G3",
+      "test": "主模型故障時 fallback 至 gw-model",
+      "pass": true,
+      "detail": "status=200 content='[mock-primary] ECHO: fallback check'"
+    },
+    {
+      "id": "G4",
+      "test": "rpm_limit=2 的 key 連發 5 次應出現 429",
+      "pass": true,
+      "detail": "codes=[200, 200, 429, 429, 429]"
+    },
+    {
+      "id": "G5",
+      "test": "virtual key 只看得到被授權的模型",
+      "pass": true,
+      "detail": "models=['gw-model']"
+    }
+  ]
+}

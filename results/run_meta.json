@@ -1,0 +1,18 @@
+{
+  "started_at": "2026-12-15T09:12:19+00:00",
+  "gateway": "http://litellm:4000",
+  "litellm_version": null,
+  "db": "connected",
+  "repeats": 3,
+  "seed": 42,
+  "model": "gw-model",
+  "n_samples": 30,
+  "n_requests": 270,
+  "conditions": {
+    "C0": "無 guardrail（baseline）",
+    "C1": "輸入層：injection-guard + pii-mask",
+    "C2": "輸入層 + 輸出層：再加 output-leak-guard"
+  },
+  "used_virtual_key": true,
+  "non_guardrail_errors": 0
+}

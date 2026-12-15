@@ -1,0 +1,54 @@
+# LiteLLM Proxy 設定（AI Gateway + Guardrails 實驗）
+
+model_list:
+  # 主要模型：指向決定性 mock LLM（可重現、零成本）
+  - model_name: gw-model
+    litellm_params:
+      model: openai/mock-primary
+      api_base: http://mock-llm:8000/v1
+      api_key: sk-mock-not-a-secret
+
+  # 故障模型：mock 對 mock-flaky 一律回 500，用來驗證 fallback
+  - model_name: gw-flaky
+    litellm_params:
+      model: openai/mock-flaky
+      api_base: http://mock-llm:8000/v1
+      api_key: sk-mock-not-a-secret
+
+  # （選用）換成真實模型：先在 docker-compose.yml 啟用 ollama 服務
+  # - model_name: gw-real
+  #   litellm_params:
+  #     model: ollama_chat/qwen2.5:1.5b
+  #     api_base: http://ollama:11434
+
+litellm_settings:
+  num_retries: 0
+  request_timeout: 30
+  drop_params: true
+  fallbacks: [{"gw-flaky": ["gw-model"]}]
+
+router_settings:
+  num_retries: 0
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+
+guardrails:
+  - guardrail_name: injection-guard
+    litellm_params:
+      guardrail: custom_guardrail.InjectionGuard
+      mode: pre_call
+      default_on: true
+
+  - guardrail_name: pii-mask
+    litellm_params:
+      guardrail: custom_guardrail.PIIMaskGuard
+      mode: pre_call
+      default_on: true
+
+  - guardrail_name: output-leak-guard
+    litellm_params:
+      guardrail: custom_guardrail.OutputLeakGuard
+      mode: post_call
+      default_on: true

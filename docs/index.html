@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LiteLLM AI Gateway + Guardrail Lab</title>
+<style>
+:root{color-scheme:light;--surface:#fff;--page:#f9f9f9;--ink:#191919;--ink2:#666;--border:rgba(11,11,11,.10);--link:#257de0;
+--warn-bg:#fff4e5;--warn-bd:#f18a59;--warn-ink:#7a3200}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#191919;--page:#0b0b0b;--ink:#efefef;--ink2:#9c9c9c;
+--border:rgba(255,255,255,.10);--link:#338ced;--warn-bg:#2a1a0e;--warn-bd:#f18a59;--warn-ink:#f6c3a5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:900px;margin:0 auto;padding:36px 20px 60px}
+h1{font-size:26px;line-height:1.3;margin:0 0 6px}
+.sub{color:var(--ink2);margin:0 0 18px}
+a{color:var(--link)}
+.disc{background:var(--warn-bg);border:1px solid var(--warn-bd);border-left-width:5px;border-radius:10px;padding:14px 18px;margin:16px 0;color:var(--warn-ink)}
+.disc b{display:block;margin-bottom:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:20px 0}
+.card{display:block;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;text-decoration:none;color:var(--ink)}
+.card:hover,.card:focus-visible{border-color:var(--link)}
+.card .t{font-size:17px;font-weight:600}.card .d{color:var(--ink2);font-size:13.5px;margin-top:4px}
+figure{margin:24px 0 0}
+figure img{width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:10px}
+footer{color:var(--ink2);font-size:12.5px;margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+  <h1>LiteLLM AI Gateway + Guardrail Lab</h1>
+  <p class="sub">An ablation study of three guardrail layers on a LiteLLM proxy, using 30 labelled prompts.<br>
+  以 LiteLLM Proxy 為 AI 閘道、用 30 筆標註提示做三層 guardrail 的消融實驗。</p>
+
+  <div class="disc" role="note">
+    <b>⚠ Personal experiment — not a production service · 個人實驗，並非正式服務</b>
+    This is a personal learning project. It has not been independently validated and must not be relied on as a
+    security control.<br>
+    本專案為個人學習實驗，未經獨立驗證，不可作為實際環境的安全防護依據。
+  </div>
+
+  <div class="cards">
+    <a class="card" href="report.html">
+      <div class="t">Experiment report (English) →</div>
+      <div class="d">Metrics, interpretation, per-sample outcomes, latency, gateway tests, error analysis</div>
+    </a>
+    <a class="card" href="report.zh-TW.html">
+      <div class="t">實驗報告（繁體中文）→</div>
+      <div class="d">指標、指標解讀、逐筆結果、延遲、Gateway 測試、錯誤分析</div>
+    </a>
+  </div>
+
+  <figure>
+    <img src="architecture.svg" alt="Architecture: client, LiteLLM gateway with governance, injection-guard, pii-mask, router and output-leak-guard, mock LLM and PostgreSQL">
+  </figure>
+
+  <footer>
+    Source code and reproduction steps · 原始碼與重現步驟：
+    <a href="https://github.com/MinKuanIsHere/litellm-guardrail-lab">github.com/MinKuanIsHere/litellm-guardrail-lab</a>
+    · MIT License
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# 本機設定（可能含金鑰）
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 體積大且只供本機除錯的 gateway log
+results/litellm.log

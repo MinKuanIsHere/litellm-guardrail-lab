@@ -1,0 +1,79 @@
+name: litellm-guardrail-lab
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: litellm
+      POSTGRES_DB: litellm
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mock-llm:
+    image: python:3.11-slim
+    command: ["python", "-u", "/app/mock_llm.py"]
+    environment:
+      MOCK_LATENCY_MS: ${MOCK_LATENCY_MS:-50}
+    volumes:
+      - ./mock_llm:/app:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  litellm:
+    image: ${LITELLM_IMAGE:-ghcr.io/berriai/litellm:main-stable}
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-master-lab-1234}
+      DATABASE_URL: postgresql://litellm:litellm@postgres:5432/litellm
+      STORE_MODEL_IN_DB: "False"
+    volumes:
+      - ./gateway/config.yaml:/app/config.yaml:ro
+      - ./gateway/custom_guardrail.py:/app/custom_guardrail.py:ro
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mock-llm:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:4000/health/liveliness')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  evaluator:
+    image: python:3.11-slim
+    profiles: ["eval"]
+    command: ["python", "-u", "/eval/run_eval.py"]
+    environment:
+      GATEWAY_URL: http://litellm:4000
+      MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-master-lab-1234}
+      REPEATS: ${REPEATS:-3}
+      SEED: ${SEED:-42}
+      EXP_MODEL: ${EXP_MODEL:-gw-model}
+    volumes:
+      - ./eval:/eval:ro
+      - ./data:/data:ro
+      - ./results:/results
+    depends_on:
+      litellm:
+        condition: service_healthy
+
+  # （選用）真實模型。啟用：docker compose --profile real up -d，並在 config.yaml 取消 gw-real 註解
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["real"]
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  ollama:
