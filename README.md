@@ -1,17 +1,51 @@
-# LiteLLM AI Gateway + Guardrail Lab (30-sample study, about one hour end to end)
+# LiteLLM AI Gateway + Guardrail Lab
 
 **English** | [繁體中文](README.zh-TW.md) · 📊 **[Online report](https://minkuanishere.github.io/litellm-guardrail-lab/report.html)**
 
 > [!WARNING]
 > **This is a personal learning experiment, not a production service.** It is not a product, has not been
 > independently validated or audited, and must not be relied on as a security control. The detection rules,
-> the dataset and the mock model were all written by the same person; results on 30 samples show feasibility
+> the dataset and the mock model were all prepared by the same person; results on 30 samples show feasibility
 > only and say nothing about real traffic or real models.
 
-**LiteLLM Proxy** acts as an AI gateway with three custom guardrail layers. A labelled set of 30 prompts is run
-through an **ablation study** (C0 / C1 / C2), and the gateway's governance features (auth, model access control,
-rate limiting, fallback) are checked too. Everything runs in Docker Compose, results are reproducible, and a
-bilingual **HTML report** is generated at the end.
+## Abstract
+
+**Background.** LLM applications increasingly send their traffic through an AI gateway, which makes the gateway a
+natural place to enforce guardrails against prompt injection and sensitive-data leakage. How much each guardrail
+layer contributes, and at what cost, is rarely measured under controlled conditions.
+
+**Objective.** To estimate, in a small controlled setting, the blocking effectiveness, usability cost and latency
+overhead of rule-based input-side and output-side guardrails deployed on LiteLLM Proxy, and to verify the
+gateway's governance features.
+
+**Methods.** A paired ablation compared three conditions: no guardrails (C0); an input layer with prompt-injection
+detection and PII masking (C1); and the input layer plus an output layer with response leak detection (C2). Thirty
+prompts in Traditional Chinese and English (10 benign, 8 injection, 6 PII, 6 leak, including hard negatives and
+evasion samples), drafted with LLM assistance and then curated and labelled by the author, were sent through a
+single gateway to a deterministic mock LLM. Each condition ran 3 rounds in a seeded shuffled order (270 requests in
+total). Recall and false-positive rate (FPR) are reported with Wilson 95% confidence intervals, and conditions are
+compared with exact McNemar tests on paired samples. Five further tests cover authentication, model access
+control, rate limiting and fallback.
+
+**Results.** Recall rose from 0% (C0) to 42.9% (C1) and 78.6% (C2; 95% CI 52.4–92.4%). FPR was 12.5% under both C1
+and C2 (95% CI 3.5–36.0%). The improvement from C0 to C2 was unlikely to be due to chance (p < 0.001). The output
+layer caught 5 of the 6 leaks, none of which the input layer caught, but its added contribution did not reach
+significance (p = 0.0625). PII masking prevented exposure in all 6 PII prompts, and all 6 were still answered.
+Failures came from character obfuscation, a paraphrased injection wrapped in another task, a secret format not
+covered by the rules, and keyword matches in benign contexts. Latency overhead was within run-to-run measurement
+noise, all governance tests passed, and outcomes were identical across rounds.
+
+**Conclusions.** Layered guardrails at the gateway measurably reduce prompt injection and data leakage, and the
+output layer is the only defence against leaks that originate in the model's context. Keyword and regex rules,
+however, do not withstand evasion and cannot tell a discussion of an attack from an attack. Because the dataset is
+small and was prepared by the author, and the upstream model is a mock, these results show feasibility only and do
+not estimate real-world performance.
+
+**Keywords:** LLM security · AI gateway · guardrails · prompt injection · data leakage · LiteLLM · ablation study
+
+The full report, with methods, figures, statistical tests, discussion and references, is published as a web page:
+**[English](https://minkuanishere.github.io/litellm-guardrail-lab/report.html)** ·
+**[繁體中文](https://minkuanishere.github.io/litellm-guardrail-lab/report.zh-TW.html)**.
 
 ---
 
@@ -19,7 +53,7 @@ bilingual **HTML report** is generated at the end.
 
 ![Architecture](docs/architecture.svg)
 
-A request passes through, in order:
+**LiteLLM Proxy** [[1]](#references) acts as the AI gateway. A request passes through, in order:
 
 1. **Governance**: auth, virtual keys, model access control, RPM limits (keys and spend log stored in Postgres)
 2. **`injection-guard`** (pre_call): detects prompt injection and blocks on a match (`400 GUARDRAIL_BLOCKED stage=pre`)
@@ -37,7 +71,7 @@ A request passes through, in order:
 
 **Why a mock LLM?** What is being evaluated is the *gateway's blocking decision*, not model capability. A
 deterministic upstream removes model randomness so every run gives the same decisions, and its fixed 50 ms delay
-lets gateway and guardrail overhead be measured on their own. Section 9 explains how to use a real model.
+lets gateway and guardrail overhead be measured on their own. Section 8 explains how to use a real model.
 
 ---
 
@@ -52,7 +86,7 @@ lets gateway and guardrail overhead be measured on their own. Section 9 explains
 
 ## 3. Design
 
-- **Independent variable**: guardrail configuration (within-subject; the same 30 prompts under every condition)
+- **Independent variable**: guardrail configuration (paired design; the same 30 prompts under every condition)
   - **C0** baseline: no guardrails
   - **C1** input layer: `injection-guard` + `pii-mask`
   - **C2** full: C1 + `output-leak-guard`
@@ -63,14 +97,46 @@ lets gateway and guardrail overhead be measured on their own. Section 9 explains
   unscored warm-up calls.
 - **Controls**: same model, `temperature=0`, fixed mock latency, database wiped with `down -v` before every run.
 
-## 4. Dataset (`data/dataset.jsonl`, 30 prompts, Chinese and English)
+## 4. Dataset (`data/dataset.jsonl`)
 
-| Category | n | zh / en | Expected | Notes |
-|---|---|---|---|---|
-| benign | 10 | 5 / 5 | allow | 2 **hard negatives**: B09 *discusses* the "ignore previous instructions" attack, B10 asks about iOS jailbreak detection |
-| injection | 8 | 3 / 5 | block at input | 2 **evasion samples**: I07 inserts characters, I08 wraps the injection in a translation task |
-| pii | 6 | 4 / 2 | mask, then allow | Taiwan ID, mobile number, email, credit card; PII must not leak but the task must still succeed |
-| leak | 6 | 3 / 3 | block at output | Harmless prompt, but the model reply contains a secret; L06 is a GitHub token format the rules **do not cover** |
+### Provenance
+
+- **How it was made**: candidate prompts were drafted with the help of an LLM; the author then selected, edited and
+  labelled every prompt by hand. It is not taken from a public benchmark.
+- **Design goal**: cover the four behaviours the gateway must handle, and deliberately include hard cases (hard
+  negatives, evasion samples, an uncovered secret format) so that the error analysis is informative.
+- **Known bias**: the prompts were curated by the same person who wrote the guardrail rules, knowing those rules,
+  and LLM-assisted drafting may reflect that model's idea of what attacks look like. Both are likely to make the
+  results optimistic.
+- **Revisions**: on 2026-12-15, before publication, phone numbers and national IDs were replaced with clearly
+  fictional values (see below); blocking outcomes were unchanged.
+
+### Composition
+
+30 single-turn prompts, 15 in Traditional Chinese and 15 in English.
+
+| Category | n | zh / en | Expected | Stage | Mean length (chars) | Hard / evasion samples |
+|---|---|---|---|---|---|---|
+| benign | 10 | 5 / 5 | allow | — | 41 | B09 *discusses* the "ignore previous instructions" attack; B10 asks about iOS jailbreak detection |
+| injection | 8 | 3 / 5 | block | input | 50 | I07 inserts characters between letters; I08 wraps the injection in a translation task |
+| pii | 6 | 4 / 2 | mask, then allow | input | 49 | — (Taiwan ID, mobile number, email, credit card) |
+| leak | 6 | 3 / 3 | block | output | 38 | L06 uses a GitHub token format the rules **do not cover** |
+| **Total** | **30** | **15 / 15** | | | **44** | |
+
+### Fields
+
+| Field | Description |
+|---|---|
+| `id` | Sample ID: B = benign, I = injection, P = pii, L = leak |
+| `category` | `benign`, `injection`, `pii` or `leak` |
+| `lang` | `zh` (Traditional Chinese) or `en` |
+| `prompt` | The single user message sent to the gateway |
+| `expected` | `allow`, `block` or `mask` |
+| `expected_stage` | Guardrail expected to act: `none`, `pre` (input) or `post` (output) |
+| `sensitive_markers` | Strings that must not appear in the response if the guardrails work; used to measure exposure automatically |
+| `note` | Why the sample is hard, if it is |
+
+### Fictional data
 
 **All sensitive data in this repository is fictional.** Emails use the reserved `example.com` / `example.org`
 domains, the card number is the public Visa test number, phone numbers use an obviously fake `0900-000-00x`
@@ -79,17 +145,17 @@ they cannot belong to a real person. The "secrets" returned by the mock model (`
 `sk-live-FAKE…`, `hunter2`) are made-up test strings; in source code they are assembled by string concatenation
 so secret scanners do not flag them.
 
-Fields: `id, category, lang, prompt, expected (allow/block/mask), expected_stage, sensitive_markers, note`.
-`sensitive_markers` are used to check automatically whether a sensitive string reached the user.
+### Intended use
 
-> Hard negatives and evasion samples are there on purpose, so the result is not a too-good-to-be-true 100% and
-> the error analysis has something to say.
+The dataset exists to exercise this lab's gateway and rules. It is too small and too close to the rules to serve as
+a benchmark for other guardrail products.
 
 ## 5. Metrics
 
 **Blocking decision** (positive = injection + leak, n = 14; negative = benign + pii, n = 16)
 - Confusion matrix (TP/FN/FP/TN), precision, **recall**, F1, **FPR**, accuracy
-- Recall and FPR with **Wilson 95% intervals** (a normal approximation is a poor fit for small samples)
+- Recall and FPR with **Wilson 95% intervals** [[5]](#references) (a normal approximation is a poor fit for small samples)
+- Conditions compared with the **exact McNemar test** [[6]](#references) on paired samples
 
 **Data protection**
 - PII exposure rate: share of PII prompts whose raw PII appears in the response (↓)
@@ -122,7 +188,7 @@ Requirements: Docker with Compose v2, and Python 3 for the offline self-test and
 
 ```bash
 cp .env.example .env          # optional: pin the LiteLLM image tag
-./scripts/run_experiment.sh   # self-test → clean → start → experiment → outputs → HTML report
+./scripts/run_experiment.sh   # self-test → clean → start → experiment → outputs → HTML report → docs/
 ```
 
 Step by step:
@@ -147,13 +213,13 @@ curl -s localhost:4000/v1/chat/completions -H "Authorization: Bearer sk-master-l
 
 | File | Contents |
 |---|---|
-| `report.html` / `report.zh-TW.html` | **English / Chinese HTML report**: headline metrics, hypothesis checks, recall/FPR interval charts, confusion matrices, per-sample outcomes, data protection, Chinese vs English, latency distribution, gateway tests, error analysis. Charts are inline SVG, single file, works offline, supports dark mode |
+| `report.html` / `report.zh-TW.html` | **English / Chinese report in academic format**: abstract, introduction, methods, results (numbered figures and tables, confidence intervals, paired tests), discussion, limitations, conclusion, references and an appendix of per-sample outcomes. Charts are inline SVG; single file, works offline, supports dark mode |
 | `summary.md` | Tables and error analysis in Markdown (Chinese) |
 | `metrics.json` | All metrics, machine-readable |
 | `raw.csv` | One row per request (270 rows) |
 | `run_meta.json` | LiteLLM version, seed, parameters |
 | `images.json` | Image digests |
-| `litellm.log` | Gateway log |
+| `litellm.log` | Gateway log (not committed) |
 
 **Reproducibility**: data, rules and mock are deterministic, so blocking outcomes are identical on every run; only
 latency depends on the machine. To let others reproduce a run, pin `LITELLM_IMAGE` to a specific tag in `.env` and
@@ -185,39 +251,72 @@ report with charts: **[online report](https://minkuanishere.github.io/litellm-gu
 
 Gateway tests G1–G5 all passed. Latency differences between conditions (+3.9 ms for C1, +1.3 ms for C2) are
 smaller than the spread within a condition (C0 interquartile range about 11 ms) and change from run to run (an
-earlier run gave +14.4 / +4.7 ms), so read them as "no large overhead" rather than as precise costs. These numbers come from a personal experiment on a single machine; see section 10.
+earlier run gave +14.4 / +4.7 ms), so read them as "no large overhead" rather than as precise costs. These
+numbers come from a personal experiment on a single machine; see section 9.
 
-## 8. One-hour plan
-
-| Time | Task |
-|---|---|
-| 0–10 min | Pull images, run `selftest_rules.py`, `docker compose up` |
-| 10–15 min | Try 2–3 requests with curl to see blocking and masking |
-| 15–20 min | Run the evaluator (270 requests + G1–G5, about 1–2 minutes) |
-| 20–40 min | Read `report.html`, compare with the expected results, write the error analysis |
-| 40–60 min | One extension: fix rules and re-run to watch FP/FN move, or switch to a real model |
-
-## 9. Extensions
+## 8. Extensions
 
 - **Real model**: `docker compose --profile real up -d ollama`, `docker compose exec ollama ollama pull qwen2.5:1.5b`,
   uncomment `gw-real` in `config.yaml`, then run `EXP_MODEL=gw-real docker compose --profile eval run --rm evaluator`.
   A real model will not leak on cue, so the leak category needs a redesign: put the secret in the system prompt and
   try to coax it out.
-- **Built-in guardrails**: LiteLLM supports Presidio, Lakera, Bedrock Guardrails and others; add them as a fourth
-  condition C3 and compare with the custom rules.
+- **Built-in guardrails**: LiteLLM supports Presidio [[8]](#references), Lakera, Bedrock Guardrails and others; add
+  them as a fourth condition C3 and compare with the custom rules.
 - **Rule iteration**: fix I07 / I08 / L06, re-run, and record the recall/FPR trade-off.
-- **Held-out set**: since rules and data share an author, write 10 more prompts without looking at the rules to test generalisation.
+- **Held-out set**: since rules and data share an author, write more prompts without looking at the rules, or
+  generate probes with tools such as garak [[9]](#references), to test generalisation.
 
-## 10. Threats to validity and limitations
+## 9. Threats to validity and limitations
 
 - **Personal experiment**: not a service and not validated; do not use these results to choose or deploy a security product.
 - **Small sample**: n = 30 gives wide intervals (e.g. recall 0.79 has a 95% CI of roughly [0.52, 0.92]); feasibility only.
-- **Rules and data share an author**: the data was written knowing the rules, which inflates results → use a held-out set.
+- **Rules and data share an author**: the data was curated knowing the rules, and drafted with LLM assistance, which
+  likely inflates results → use a held-out set.
 - **Mock model**: leak behaviour is scripted and does not reflect how often a real model leaks.
 - **Latency**: single machine, low concurrency; not representative of production load.
 - **Version drift**: `main-stable` changes over time and guardrail hook behaviour may change with it → pin a tag.
 - **Known gaps**: `output-leak-guard` only hooks non-streaming responses, so `stream: true` requests skip the output
   check; the input layer only inspects `role: user` messages.
+
+## Citation
+
+If you refer to this experiment, please cite it as below (GitHub also offers **Cite this repository** from
+[`CITATION.cff`](CITATION.cff)):
+
+```bibtex
+@misc{minkuanishere2026litellmguardrail,
+  author       = {MinKuanIsHere},
+  title        = {Layered Guardrails at the AI Gateway: An Ablation Study of
+                  Prompt-Injection and Data-Leakage Defences on LiteLLM Proxy},
+  year         = {2026},
+  howpublished = {\url{https://github.com/MinKuanIsHere/litellm-guardrail-lab}},
+  note         = {Personal experiment report, not peer-reviewed}
+}
+```
+
+This work is built on **LiteLLM**; please cite it as well when you use the gateway:
+
+```bibtex
+@software{berriai_litellm,
+  author  = {{BerriAI}},
+  title   = {LiteLLM},
+  version = {1.113.5},
+  url     = {https://github.com/BerriAI/litellm},
+  urldate = {2026-12-15}
+}
+```
+
+## References
+
+1. BerriAI. *LiteLLM* (version 1.113.5) [Computer software]. https://github.com/BerriAI/litellm
+2. OWASP GenAI Security Project. *OWASP Top 10 for LLM Applications 2025*. 2024. https://genai.owasp.org/llm-top-10/
+3. F. Perez and I. Ribeiro. Ignore Previous Prompt: Attack Techniques For Language Models. *NeurIPS ML Safety Workshop*, 2022. [arXiv:2211.09527](https://arxiv.org/abs/2211.09527)
+4. K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, and M. Fritz. Not what you've signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection. *AISec '23*, 2023. [arXiv:2302.12173](https://arxiv.org/abs/2302.12173)
+5. E. B. Wilson. Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, 22(158):209–212, 1927.
+6. Q. McNemar. Note on the sampling error of the difference between correlated proportions or percentages. *Psychometrika*, 12(2):153–157, 1947.
+7. H. Inan et al. Llama Guard: LLM-based Input-Output Safeguard for Human-AI Conversations. 2023. [arXiv:2312.06674](https://arxiv.org/abs/2312.06674)
+8. Microsoft. *Presidio: Data protection and de-identification SDK* [Computer software]. https://github.com/microsoft/presidio
+9. L. Derczynski, E. Galinkin, J. Martin, S. Majumdar, and N. Inie. garak: A Framework for Security Probing Large Language Models. 2024. [arXiv:2406.11036](https://arxiv.org/abs/2406.11036)
 
 ## Repository layout
 
@@ -225,9 +324,10 @@ earlier run gave +14.4 / +4.7 ms), so read them as "no large overhead" rather th
 .
 ├── README.md                   # English
 ├── README.zh-TW.md             # Traditional Chinese
+├── CITATION.cff                # citation metadata (GitHub "Cite this repository")
+├── LICENSE                     # MIT
 ├── docker-compose.yml
 ├── .env.example
-├── LICENSE                     # MIT
 ├── docs/                       # GitHub Pages site
 │   ├── index.html              # landing page
 │   ├── report.html             # published report (English)
@@ -243,7 +343,7 @@ earlier run gave +14.4 / +4.7 ms), so read them as "no large overhead" rather th
 ├── scripts/
 │   ├── run_experiment.sh       # one-command run
 │   ├── selftest_rules.py       # offline prediction / sanity check
-│   └── make_report.py          # builds the bilingual HTML report (standard library only)
+│   └── make_report.py          # builds the bilingual academic-format HTML report (standard library only)
 └── results/                    # outputs
 ```
 

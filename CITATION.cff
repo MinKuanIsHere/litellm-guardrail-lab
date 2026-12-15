@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: >-
+  If you refer to this experiment, please cite it using the metadata below.
+  It is a personal experiment report and has not been peer-reviewed.
+  Please also cite LiteLLM, listed under references.
+type: software
+title: >-
+  Layered Guardrails at the AI Gateway: An Ablation Study of
+  Prompt-Injection and Data-Leakage Defences on LiteLLM Proxy
+abstract: >-
+  A personal, small-scale ablation study of rule-based input-side and
+  output-side guardrails on LiteLLM Proxy, using 30 labelled Chinese and
+  English prompts and a deterministic mock LLM. Reports recall, false-positive
+  rate, data-protection outcomes, latency overhead and gateway governance tests.
+  Not a production service and not validated for real-world security use.
+authors:
+  - alias: MinKuanIsHere
+repository-code: "https://github.com/MinKuanIsHere/litellm-guardrail-lab"
+url: "https://minkuanishere.github.io/litellm-guardrail-lab/"
+license: MIT
+date-released: "2026-12-15"
+keywords:
+  - LLM security
+  - AI gateway
+  - guardrails
+  - prompt injection
+  - data leakage
+  - LiteLLM
+  - ablation study
+references:
+  - type: software
+    title: LiteLLM
+    authors:
+      - name: BerriAI
+    version: "1.113.5"
+    repository-code: "https://github.com/BerriAI/litellm"
+    url: "https://github.com/BerriAI/litellm"
