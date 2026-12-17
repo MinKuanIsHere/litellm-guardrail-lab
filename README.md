@@ -49,6 +49,25 @@ The full report, with methods, figures, statistical tests, discussion and refere
 
 ---
 
+## Motivation
+
+![What can go wrong when an LLM application has no guardrails](docs/motivation.svg)
+
+Three risks motivate this experiment, and they start in different places:
+
+- **Prompt injection** comes from an attacker, who writes input that overrides the developer's instructions
+  [[2]](#references) [[3]](#references) [[4]](#references).
+- **Personal data** comes from ordinary users, who paste it into a prompt and so send it to the model provider.
+- **Secret leakage** comes from the model's reply, even when the question is harmless.
+
+The first two can be handled before the model call. A leaked secret is only visible in the response, so it needs a
+check on the output side. This leads to the question behind the architecture below: **how much of this can simple
+custom rules stop when they run on LiteLLM's guardrail hooks, and what do they cost in false blocks and latency?**
+
+The rules are the author's own. LiteLLM's built-in and third-party guardrail integrations were not evaluated. The
+mock model only echoes injection prompts, so the consequences of injection are taken from the literature; exposure
+of personal data and secrets was observed in the baseline (C0), with the secret leak scripted by the mock.
+
 ## 1. Architecture
 
 ![Architecture](docs/architecture.svg)
@@ -332,6 +351,8 @@ This work is built on **LiteLLM**; please cite it as well when you use the gatew
 │   ├── index.html              # landing page
 │   ├── report.html             # published report (English)
 │   ├── report.zh-TW.html       # published report (Chinese)
+│   ├── motivation.svg          # motivation diagram (English)
+│   ├── motivation.zh-TW.svg    # motivation diagram (Chinese)
 │   ├── architecture.svg        # architecture diagram (English)
 │   └── architecture.zh-TW.svg  # architecture diagram (Chinese)
 ├── gateway/

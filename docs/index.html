@@ -21,7 +21,8 @@ a{color:var(--link)}
 .card{display:block;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;text-decoration:none;color:var(--ink)}
 .card:hover,.card:focus-visible{border-color:var(--link)}
 .card .t{font-size:17px;font-weight:600}.card .d{color:var(--ink2);font-size:13.5px;margin-top:4px}
-figure{margin:24px 0 0}
+h2{font-size:19px;margin:32px 0 4px}
+figure{margin:12px 0 0}
 figure img{width:100%;height:auto;background:#fff;border:1px solid var(--border);border-radius:10px}
 footer{color:var(--ink2);font-size:12.5px;margin-top:28px}
 </style>
@@ -50,6 +51,18 @@ footer{color:var(--ink2);font-size:12.5px;margin-top:28px}
     </a>
   </div>
 
+  <h2>Motivation · 動機</h2>
+  <p class="sub">How much of this can simple custom rules stop when they run on LiteLLM's guardrail hooks?
+  <a href="motivation.zh-TW.svg">中文版圖片</a><br>
+  在 LiteLLM 的 guardrail hook 上執行簡單的自訂規則，能擋下多少這類風險？</p>
+  <figure>
+    <img src="motivation.svg" alt="Three risks, prompt injection, personal data sent and secret leakage, each with its source, an example, possible consequences and where it can be stopped">
+  </figure>
+
+  <h2>Architecture · 系統架構</h2>
+  <p class="sub">The test system: two input-side guardrails and one output-side guardrail.
+  <a href="architecture.zh-TW.svg">中文版圖片</a><br>
+  測試系統：兩個輸入端防護機制，加上一個輸出端防護機制。</p>
   <figure>
     <img src="architecture.svg" alt="Architecture: client, LiteLLM gateway with governance, injection-guard, pii-mask, router and output-leak-guard, mock LLM and PostgreSQL">
   </figure>

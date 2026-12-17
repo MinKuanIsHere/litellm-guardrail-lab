@@ -1,7 +1,7 @@
 """
 產生雙語、學術論文格式的 HTML 實驗報告（只用 Python 標準函式庫）
 
-讀取：results/metrics.json、results/raw.csv、data/dataset.jsonl、docs/architecture*.svg
+讀取：results/metrics.json、results/raw.csv、data/dataset.jsonl、docs/motivation*.svg、docs/architecture*.svg
 輸出：results/report.html（English）、results/report.zh-TW.html（繁體中文）
 
 結構：摘要 → 引言 → 方法 → 結果 → 討論 → 限制 → 結論 → 引用 → 參考文獻 → 附錄。
@@ -25,7 +25,7 @@ REPO_URL = "https://github.com/MinKuanIsHere/litellm-guardrail-lab"
 SITE_URL = "https://minkuanishere.github.io/litellm-guardrail-lab/"
 
 # 圖表編號（依出現順序）
-FIG = {"arch": 1, "rf": 2, "cm": 3, "cat": 4, "protect": 5, "lang": 6, "lat": 7, "prev": 8, "grid": "A1"}
+FIG = {"motiv": 1, "arch": 2, "rf": 3, "cm": 4, "cat": 5, "protect": 6, "lang": 7, "lat": 8, "prev": 9, "grid": "A1"}
 TAB = {"rq": 1, "data": 2, "cond": 3, "perf": 4, "cat": 5, "paired": 6, "protect": 7, "lang": 8, "lat": 9,
        "gw": 10, "hyp": 11, "guide": 12, "prev": 13, "err": 14, "claims": 15}
 
@@ -129,9 +129,21 @@ T = {
                     "LLM Applications 2025 {owasp}. Many deployments route model traffic through an AI gateway such as LiteLLM "
                     "Proxy {litellm}, which already handles authentication, model access and rate limiting, and can also run "
                     "guardrail hooks before and after each model call.",
-        "intro_p2": "This report asks how much an input-side and an output-side guardrail layer each contribute on such a gateway, "
-                    "what they cost in false blocks and latency, and whether the gateway's governance features behave as "
-                    "configured. The research questions and pre-stated hypotheses are listed in Table {t_rq}.",
+        "intro_motiv": "Figure {f_motiv} shows the three risks studied here. They start in different places: an attacker writes "
+                       "the injection, an ordinary user pastes personal data, and the model itself returns a secret in reply to "
+                       "a harmless question. This is why a check on one side of the model call is not enough. Injection and "
+                       "personal data can be handled before the call, whereas a leaked secret is only visible in the response.",
+        "motiv_cap": "Motivation: the risks, an example of each from the dataset, possible consequences and where each can be "
+                     "stopped. Open circles mark consequences reported in the literature {owasp} {inj}; filled circles mark "
+                     "exposure observed under C0, where the secret leak is scripted by the mock model. Consequences beyond the "
+                     "exposure itself were not measured.",
+        "motiv_alt": "Three risks, prompt injection, personal data sent and secret leakage, each with its source, an example, "
+                     "possible consequences and the side of the model call where it can be stopped",
+        "intro_p2": "This report asks how much of this simple custom rules can stop when they run on LiteLLM's guardrail hooks: "
+                    "how much an input-side and an output-side layer each contribute, what they cost in false blocks and "
+                    "latency, and whether the gateway's governance features behave as configured. The rules are the author's "
+                    "own; LiteLLM's built-in and third-party guardrail integrations were not evaluated. The research questions "
+                    "and pre-stated hypotheses are listed in Table {t_rq}.",
         "rq_cap": "Research questions and hypotheses, stated before the experiment.",
         "rq_cols": ["", "Research question", "Hypothesis"],
         "rq_rows": [
@@ -468,8 +480,15 @@ T = {
                     "以及敏感資訊揭露，也就是模型上下文中的機密或個資被送到使用者手上。這兩者分列 OWASP Top 10 for LLM "
                     "Applications 2025 的第一與第二名 {owasp}。許多部署會讓模型流量經過 AI 閘道，例如 LiteLLM Proxy {litellm}。"
                     "閘道本來就負責身分驗證、模型存取與速率限制，也能在每次模型呼叫前後執行防護機制。",
-        "intro_p2": "本報告探討在這樣的閘道上，輸入端與輸出端防護層各自貢獻多少、在誤擋與延遲上付出多少代價，"
-                    "以及閘道的治理功能是否如設定運作。研究問題與事先設定的假設列於 Table {t_rq}。",
+        "intro_motiv": "Figure {f_motiv} 為本實驗探討的三種風險。它們的來源各不相同：提示注入由攻擊者撰寫，個資由一般使用者貼上，"
+                       "機密則是模型在回答無害的問題時自己說出來的。因此，只在模型呼叫的其中一側檢查並不夠："
+                       "注入與個資可以在呼叫之前處理，外洩的機密則只有在回應中才看得到。",
+        "motiv_cap": "研究動機：各種風險、資料集中的例子、可能的後果，以及可以攔截的位置。空心圓表示文獻已有報告的後果 {owasp} {inj}；"
+                     "實心圓表示在 C0 觀察到的外露，其中機密外洩由 mock 模型照劇本模擬。外露之後的進一步影響並未量測。",
+        "motiv_alt": "提示注入、個資送出與機密外洩三種風險，各自的來源、例子、可能後果，以及應在模型呼叫的哪一側攔截",
+        "intro_p2": "本報告探討在 LiteLLM 的 guardrail hook 上執行簡單的自訂規則，能擋下多少這類風險：輸入端與輸出端防護層各自貢獻多少、"
+                    "在誤擋與延遲上付出多少代價，以及閘道的治理功能是否如設定運作。規則由作者自行撰寫，"
+                    "並未評估 LiteLLM 內建或第三方整合的防護機制。研究問題與事先設定的假設列於 Table {t_rq}。",
         "rq_cap": "研究問題與假設（於實驗前設定）。",
         "rq_cols": ["", "研究問題", "假設"],
         "rq_rows": [
@@ -793,6 +812,14 @@ def tbl(t, key, caption, cols, rows):
 def fig(t, key, caption, body, legend=""):
     """編號圖：標題在下（學術慣例）"""
     return (f'<figure id="fig-{key}">{legend}{body}<figcaption><b>{t["fig"]} {FIG[key]}.</b> {caption}</figcaption></figure>')
+
+
+def svg_img(name, lang, alt):
+    """把 docs/ 的 SVG 以 base64 內嵌，讓報告維持單一檔案"""
+    path = os.path.join(ROOT, "docs", f"{name}.svg" if lang == "en" else f"{name}.zh-TW.svg")
+    with open(path, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode()
+    return f'<img alt="{e(alt)}" src="data:image/svg+xml;base64,{b64}">'
 
 
 def swatch(var):
@@ -1184,7 +1211,7 @@ def build(lang, data, rows, samples, out_path):
         ov1=f"{ov['C1']:+.1f}", ov2=f"{ov['C2']:+.1f}", iqr=f"{iqr:.0f}", gap=f"{gap:.0f}", ids=", ".join(ids_lat),
         g_pass=g_pass, g_n=len(gtests), incons=incons, prev=f"{data_prev * 100:.0f}",
         prec10=prec_at(0.1), prec1=prec_at(0.01),
-        f_arch=FIG["arch"], f_rf=FIG["rf"], f_cm=FIG["cm"], f_cat=FIG["cat"], f_protect=FIG["protect"],
+        f_motiv=FIG["motiv"], f_arch=FIG["arch"], f_rf=FIG["rf"], f_cm=FIG["cm"], f_cat=FIG["cat"], f_protect=FIG["protect"],
         f_lang=FIG["lang"], f_lat=FIG["lat"], f_prev=FIG["prev"], f_grid=FIG["grid"],
         **{f"t_{k}": v for k, v in TAB.items()}, **C,
     )
@@ -1223,15 +1250,14 @@ def build(lang, data, rows, samples, out_path):
              f'<p class="kw"><b>{t["kw"]}</b> {t["kw_t"]}</p></div>')
 
     # ---- 1. 引言
-    P.append(f'<h2>{t["s_intro"]}</h2><p>{F(t["intro_p1"])}</p><p>{F(t["intro_p2"])}</p>')
+    P.append(f'<h2>{t["s_intro"]}</h2><p>{F(t["intro_p1"])}</p><p>{F(t["intro_motiv"])}</p>')
+    motiv = svg_img("motivation", lang, t["motiv_alt"])
+    P.append(f'<div class="arch">{fig(t, "motiv", F(t["motiv_cap"]), motiv)}</div><p>{F(t["intro_p2"])}</p>')
     P.append(tbl(t, "rq", t["rq_cap"], t["rq_cols"], [[a, e(b), e(c)] for a, b, c in t["rq_rows"]]))
 
     # ---- 2. 方法
     P.append(f'<h2>{t["s_methods"]}</h2><h3>{t["s_sys"]}</h3><p>{F(t["sys_p"])}</p>')
-    svg_path = os.path.join(ROOT, "docs", "architecture.svg" if lang == "en" else "architecture.zh-TW.svg")
-    if os.path.exists(svg_path):
-        b64 = base64.b64encode(open(svg_path, "rb").read()).decode()
-        P.append(f'<div class="arch">{fig(t, "arch", t["arch_cap"], f"<img alt=\"{e(t["arch_cap"])}\" src=\"data:image/svg+xml;base64,{b64}\">")}</div>')
+    P.append(f'<div class="arch">{fig(t, "arch", t["arch_cap"], svg_img("architecture", lang, t["arch_cap"]))}</div>')
 
     data_rows = []
     for cat in CATS:
