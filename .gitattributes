@@ -1,0 +1,3 @@
+# 由 scripts/make_report.py 產生的報告：不計入 GitHub 語言統計，diff 預設收合
+results/report*.html linguist-generated=true
+docs/report*.html linguist-generated=true
